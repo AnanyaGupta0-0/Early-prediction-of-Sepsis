@@ -1,0 +1,378 @@
+PREPROCESSING REPORT - Sepsis_5001_Preprocessed_Dataset
+====================================================================================================
+Project : Early Sepsis Detection and Mortality Risk Prediction Using Machine Learning
+Data    : PhysioNet/CinC Challenge 2019 (training sets A + B), 5,001 pre-selected patients
+Scope   : data preprocessing ONLY. No model training, imputation, scaling, resampling or splitting.
+Input   : Sepsis_5001_Patient_Dataset.zip  files: Dataset_Report.txt, Patient_Summary.csv, Preprocessing_Code.py, Sepsis_5001_Patients.csv
+The original CSV was opened read-only and never overwritten; all outputs are new files.
+
+1. PREPROCESSING STEPS
+----------------------------------------------------------------------------------------------------
+  1. Read Sepsis_5001_Patients.csv with every cell kept as its original text (no automatic NaN or number conversion).
+  2. Audited how missing values are written (empty cells, text tokens such as NaN/NA/null/?, sentinel numbers such as -999, infinities).
+  3. Converted recognised missing-value representations to proper missing (empty) cells: 0 cell(s) needed conversion (all missing values were already empty cells).
+  4. Checked/assigned data types (Patient_ID string; clinical measures and Age float; Gender, ICULOS, SepsisLabel integer).
+  5. Detected physically impossible FiO2 values (outside 0-1) and set exactly 9 cell(s) to missing in the CLEANED output only.
+  6. Flagged (but did NOT change) other unusual values using plausibility ranges and a 3xIQR extreme-value rule.
+  7. Checked duplicates, patient grouping, ICULOS order, label validity, ID format and patient-level status consistency.
+  8. Wrote the cleaned dataset and patient summary; then reopened the files and compared them cell by cell with the source.
+  NOT done on purpose: zero-filling, mean/median imputation, deleting rows or patients, scaling/normalisation,
+  resampling (SMOTE), feature selection, aggregation of hours, reordering of rows, relabelling.
+
+2. DATASET DIMENSIONS AND PATIENT DISTRIBUTION
+----------------------------------------------------------------------------------------------------
+Original dataset : 248,973 rows x 20 columns
+Cleaned dataset  : 248,973 rows x 20 columns
+Unique patients  : 5,001   (sepsis-positive 2,932 = 58.63%, sepsis-negative 2,069 = 41.37%)
+Hourly rows      : SepsisLabel=0: 221,057 (88.79%)   SepsisLabel=1: 27,916 (11.21%)
+Hours per patient: min 8, median 38, mean 49.8, max 336
+Row order      : sepsis-positive patients first, then sepsis-negative; original hourly order inside each patient.
+
+3. MISSING-VALUE ANALYSIS (counts and % of the 248,973 hourly rows)
+----------------------------------------------------------------------------------------------------
+Column         Missing (source)        %   Missing (cleaned)        %  Change
+Patient_ID                    0   0.000%                   0   0.000%      +0
+HR                       19,984   8.027%              19,984   8.027%      +0
+O2Sat                    26,020  10.451%              26,020  10.451%      +0
+Temp                    162,028  65.079%             162,028  65.079%      +0
+SBP                      34,847  13.996%              34,847  13.996%      +0
+MAP                      24,647   9.899%              24,647   9.899%      +0
+DBP                      66,912  26.875%              66,912  26.875%      +0
+Resp                     34,346  13.795%              34,346  13.795%      +0
+FiO2                    214,485  86.148%             214,494  86.152%      +9
+pH                      224,846  90.309%             224,846  90.309%      +0
+BUN                     229,929  92.351%             229,929  92.351%      +0
+Creatinine              232,678  93.455%             232,678  93.455%      +0
+Glucose                 204,972  82.327%             204,972  82.327%      +0
+Lactate                 237,905  95.555%             237,905  95.555%      +0
+WBC                     231,482  92.975%             231,482  92.975%      +0
+Platelets               233,253  93.686%             233,253  93.686%      +0
+Age                           0   0.000%                   0   0.000%      +0
+Gender                        0   0.000%                   0   0.000%      +0
+ICULOS                        0   0.000%                   0   0.000%      +0
+SepsisLabel                   0   0.000%                   0   0.000%      +0
+
+Representation check:
+  * Every missing value in the source is an EMPTY cell; no text tokens (NaN, NA, null, ?, -) were found.
+  * Non-numeric text in numeric columns   : none
+  * Infinite values                       : none
+  * Sentinel-like codes (-999, 9999, -99...): none found
+  * Patient_ID, Age, Gender, ICULOS and SepsisLabel have no missing values.
+Treatment: missing values were PRESERVED. In ICU data a blank usually means 'not measured in that hour'
+(laboratory tests especially), so the pattern itself carries information. No zero-filling, no mean/median
+imputation and no row/patient deletion was done. Any imputation (e.g. forward-fill within patient, then a
+training-set statistic) should be done by the modelling team AFTER the patient-level train/test split.
+The only change in missing counts is FiO2 (+9), caused by the documented invalid-value correction.
+
+4. DATA TYPES
+----------------------------------------------------------------------------------------------------
+Column       Type in cleaned data        Observed values / note
+Patient_ID   string                      format p + 6 digits, e.g. p000009
+HR           numeric (float64)           beats/min
+O2Sat        numeric (float64)           %
+Temp         numeric (float64)           deg C
+SBP          numeric (float64)           mm Hg
+MAP          numeric (float64)           mm Hg
+DBP          numeric (float64)           mm Hg
+Resp         numeric (float64)           breaths/min
+FiO2         numeric (float64)           fraction
+pH           numeric (float64)           -
+BUN          numeric (float64)           mg/dL
+Creatinine   numeric (float64)           mg/dL
+Glucose      numeric (float64)           mg/dL
+Lactate      numeric (float64)           mg/dL
+WBC          numeric (float64)           10^3/uL
+Platelets    numeric (float64)           10^3/uL
+Age          numeric (float64)           years
+Gender       integer (int64)             values [0, 1] (0 = female, 1 = male)
+ICULOS       integer (int64)             1 to 336 (hours since ICU admission)
+SepsisLabel  integer (int64)             values [0, 1]
+CSV files carry no types. Load with:  pd.read_csv('Sepsis_5001_Preprocessed.csv', dtype={'Patient_ID': str})
+Float columns containing blanks are read as float with NaN; Gender/ICULOS/SepsisLabel load as int64.
+Gender was kept as the original 0/1 codes (no re-coding).
+
+5. INVALID-VALUE DETECTION
+----------------------------------------------------------------------------------------------------
+Hard limits (physically impossible by definition) checked for every numeric column:
+  negative values for all measurements; O2Sat > 100; FiO2 outside 0-1; pH outside 0-14; Age outside 0-120; ICULOS < 1.
+Impossible values in the SOURCE data: FiO2: 9 cell(s). No impossible values in any other column.
+
+FiO2 values outside the 0-1 range (confirmed invalid -> set to missing in the cleaned output only):
+  #  Patient_ID  ICULOS (hour)  Original FiO2   Cleaned value  Reason
+  1  p105122     91             -50.0           (missing)      outside 0-1
+  2  p107021     65             2.0             (missing)      outside 0-1
+  3  p107021     67             1.2             (missing)      outside 0-1
+  4  p108849     2              2.0             (missing)      outside 0-1
+  5  p108849     10             2.0             (missing)      outside 0-1
+  6  p108849     260            1.1             (missing)      outside 0-1
+  7  p110711     207            1.2             (missing)      outside 0-1
+  8  p119585     84             2.0             (missing)      outside 0-1
+  9  p119585     88             2.0             (missing)      outside 0-1
+  Affected patients: 5 (p105122, p107021, p108849, p110711, p119585); affected hourly rows: 9.
+  Justification: FiO2 is a fraction of inspired oxygen, so it cannot be negative or above 1. The values
+  (e.g. -50) cannot be recovered or re-scaled with certainty, so they were set to missing rather than guessed.
+  The untouched source file still contains the original values.
+
+6. OUTLIER AND PLAUSIBILITY ANALYSIS (cleaned data; flagged only - NOT changed)
+----------------------------------------------------------------------------------------------------
+Plausible range = generous adult-ICU limits used only for flagging. 'Extreme' = outside Q1-3*IQR / Q3+3*IQR.
+Column          N obs      Min       P1   Median      P99      Max  Hard   Flag   Extr.  Plausible range
+HR            228,989       20       50       86      134      223     0      0      73  20 - 250
+O2Sat         222,953       20       89       98      100      100     0     39     726  50 - 100
+Temp           86,945    26.67    34.83    37.06     39.1     41.4     0      2     156  30 - 43
+SBP           214,126       22       79      122    187.5      299     0     25      41  40 - 260
+MAP           224,326       20       52       80      126      300     0    122     256  30 - 200
+DBP           182,061       20       37       62      101      292     0     70     293  20 - 150
+Resp          214,627        1        9       19       36      100     0    357     469  4 - 60
+FiO2           34,479        0     0.28      0.5        1        1     0     37       0  0.21 - 1.0
+pH             24,127     6.81     7.14     7.39     7.54     7.73     0      0      50  6.8 - 7.8
+BUN            19,044        1        4       21      110      266     0      4     266  1 - 200
+Creatinine     16,295      0.1     0.33        1    8.401    20.49     0     19     869  0.1 - 15
+Glucose        44,001       11       65      128      313      988     0      6     589  20 - 800
+Lactate        11,068      0.3      0.6     1.88    13.36       24     0      9     393  0.1 - 20
+WBC            17,491      0.1      1.9     10.9     34.3      387     0     22     147  0.1 - 100
+Platelets      15,720        2       24      173    571.6     1783     0      8      79  5 - 1000
+Age           248,973       17       21    64.61       89      100     0     45       0  18 - 100
+  Hard = impossible values remaining after cleaning (should be 0); Flag = outside plausible range; Extr. = 3xIQR extremes.
+
+Flagged values by column (kept unchanged; listed for review; first 12 shown for long lists):
+  O2Sat: 39 value(s) outside 50-100, in 31 patient(s)
+      p014401  ICULOS=7  O2Sat=20
+      p119938  ICULOS=76  O2Sat=20
+      p107670  ICULOS=85  O2Sat=21
+      p110778  ICULOS=106  O2Sat=22
+      p008713  ICULOS=119  O2Sat=22
+      p115463  ICULOS=37  O2Sat=22
+      p003142  ICULOS=41  O2Sat=28
+      p111672  ICULOS=25  O2Sat=29
+      p113305  ICULOS=16  O2Sat=29
+      p108127  ICULOS=20  O2Sat=30
+      p002265  ICULOS=23  O2Sat=30
+      p001276  ICULOS=44  O2Sat=30
+      ... 27 more
+  Temp: 2 value(s) outside 30-43, in 2 patient(s)
+      p002720  ICULOS=53  Temp=26.67
+      p005386  ICULOS=63  Temp=29.6
+  SBP: 25 value(s) outside 40-260, in 23 patient(s)
+      p101444  ICULOS=131  SBP=299
+      p103898  ICULOS=18  SBP=296
+      p117968  ICULOS=107  SBP=292
+      p112944  ICULOS=79  SBP=290
+      p111890  ICULOS=4  SBP=280
+      p116955  ICULOS=5  SBP=22
+      p109519  ICULOS=10  SBP=22
+      p104530  ICULOS=149  SBP=278
+      p111318  ICULOS=40  SBP=276
+      p113996  ICULOS=10  SBP=24
+      p119867  ICULOS=32  SBP=25
+      p118577  ICULOS=13  SBP=25
+      ... 13 more
+  MAP: 122 value(s) outside 30-200, in 103 patient(s)
+      p113704  ICULOS=8  MAP=300
+      p005533  ICULOS=13  MAP=298
+      p000378  ICULOS=25  MAP=294
+      p101444  ICULOS=131  MAP=292
+      p117968  ICULOS=107  MAP=292
+      p110158  ICULOS=29  MAP=290
+      p112944  ICULOS=79  MAP=290
+      p110158  ICULOS=28  MAP=288
+      p001201  ICULOS=43  MAP=288
+      p008756  ICULOS=13  MAP=284
+      p007577  ICULOS=44  MAP=284
+      p101375  ICULOS=66  MAP=283
+      ... 110 more
+  DBP: 70 value(s) outside 20-150, in 57 patient(s)
+      p117968  ICULOS=107  DBP=292
+      p113704  ICULOS=8  DBP=291
+      p112944  ICULOS=79  DBP=290
+      p000064  ICULOS=3  DBP=287
+      p101444  ICULOS=131  DBP=285
+      p101375  ICULOS=66  DBP=280
+      p104530  ICULOS=149  DBP=278
+      p111318  ICULOS=40  DBP=276
+      p111890  ICULOS=4  DBP=274
+      p105190  ICULOS=113  DBP=262
+      p104530  ICULOS=75  DBP=249
+      p116322  ICULOS=24  DBP=248
+      ... 58 more
+  Resp: 357 value(s) outside 4-60, in 126 patient(s)
+      p106488  ICULOS=58  Resp=100
+      p119791  ICULOS=43  Resp=99
+      p113803  ICULOS=4  Resp=98
+      p100946  ICULOS=89  Resp=96
+      p109970  ICULOS=16  Resp=92
+      p114883  ICULOS=41  Resp=88.5
+      p109419  ICULOS=25  Resp=79
+      p104367  ICULOS=159  Resp=76
+      p103429  ICULOS=28  Resp=71
+      p104163  ICULOS=43  Resp=68.5
+      p000524  ICULOS=3  Resp=67
+      p019311  ICULOS=93  Resp=67
+      ... 345 more
+  FiO2: 37 value(s) outside 0.21-1.0, in 26 patient(s)
+      p007382  ICULOS=19  FiO2=0
+      p007481  ICULOS=120  FiO2=0
+      p010983  ICULOS=15  FiO2=0
+      p010983  ICULOS=14  FiO2=0
+      p010976  ICULOS=18  FiO2=0
+      p010983  ICULOS=18  FiO2=0
+      p010983  ICULOS=17  FiO2=0
+      p016606  ICULOS=7  FiO2=0
+      p010983  ICULOS=16  FiO2=0
+      p004358  ICULOS=28  FiO2=0
+      p003019  ICULOS=17  FiO2=0.02
+      p012642  ICULOS=19  FiO2=0.02
+      ... 25 more
+  BUN: 4 value(s) outside 1-200, in 3 patient(s)
+      p006433  ICULOS=5  BUN=266
+      p106261  ICULOS=13  BUN=252
+      p006433  ICULOS=14  BUN=232
+      p018414  ICULOS=34  BUN=201
+  Creatinine: 19 value(s) outside 0.1-15, in 11 patient(s)
+      p109080  ICULOS=3  Creatinine=20.49
+      p109080  ICULOS=5  Creatinine=20.08
+      p011966  ICULOS=3  Creatinine=19.9
+      p113967  ICULOS=4  Creatinine=19.51
+      p117705  ICULOS=3  Creatinine=18.3
+      p114384  ICULOS=8  Creatinine=17.81
+      p109080  ICULOS=11  Creatinine=17.77
+      p113626  ICULOS=12  Creatinine=17.55
+      p106516  ICULOS=27  Creatinine=17.49
+      p106516  ICULOS=5  Creatinine=17.35
+      p108702  ICULOS=12  Creatinine=16.71
+      p011966  ICULOS=14  Creatinine=16.5
+      ... 7 more
+  Glucose: 6 value(s) outside 20-800, in 6 patient(s)
+      p016630  ICULOS=88  Glucose=988
+      p018828  ICULOS=2  Glucose=814
+      p017676  ICULOS=137  Glucose=11
+      p018180  ICULOS=17  Glucose=806
+      p118539  ICULOS=33  Glucose=16
+      p000587  ICULOS=33  Glucose=18
+  Lactate: 9 value(s) outside 0.1-20, in 3 patient(s)
+      p002265  ICULOS=26  Lactate=24
+      p002265  ICULOS=25  Lactate=23.2
+      p118539  ICULOS=49  Lactate=21.52
+      p001446  ICULOS=83  Lactate=21.4
+      p001446  ICULOS=77  Lactate=21
+      p001446  ICULOS=85  Lactate=20.7
+      p001446  ICULOS=81  Lactate=20.6
+      p001446  ICULOS=79  Lactate=20.5
+      p118539  ICULOS=47  Lactate=20.37
+  WBC: 22 value(s) outside 0.1-100, in 10 patient(s)
+      p115435  ICULOS=4  WBC=387
+      p115435  ICULOS=17  WBC=302
+      p115435  ICULOS=30  WBC=296.1
+      p009360  ICULOS=4  WBC=224.9
+      p009360  ICULOS=8  WBC=183.3
+      p009360  ICULOS=16  WBC=174.7
+      p105030  ICULOS=9  WBC=169.7
+      p006968  ICULOS=9  WBC=168.6
+      p114941  ICULOS=2  WBC=152.9
+      p009360  ICULOS=5  WBC=150.4
+      p103525  ICULOS=11  WBC=144.9
+      p104611  ICULOS=20  WBC=142.2
+      ... 10 more
+  Platelets: 8 value(s) outside 5-1000, in 7 patient(s)
+      p006665  ICULOS=39  Platelets=1783
+      p006665  ICULOS=11  Platelets=1592
+      p006265  ICULOS=14  Platelets=1081
+      p105055  ICULOS=102  Platelets=2
+      p115527  ICULOS=6  Platelets=2
+      p111420  ICULOS=6  Platelets=4
+      p117213  ICULOS=3  Platelets=4
+      p018724  ICULOS=6  Platelets=1001
+  Age: 45 value(s) outside 18-100, in 2 patient(s)
+      p118844  ICULOS=1  Age=17
+      p118844  ICULOS=2  Age=17
+      p118844  ICULOS=3  Age=17
+      p118844  ICULOS=4  Age=17
+      p118844  ICULOS=5  Age=17
+      p118844  ICULOS=6  Age=17
+      p118844  ICULOS=7  Age=17
+      p118844  ICULOS=8  Age=17
+      p119059  ICULOS=1  Age=17
+      p119059  ICULOS=2  Age=17
+      p119059  ICULOS=3  Age=17
+      p119059  ICULOS=4  Age=17
+      ... 33 more
+
+Possible value pile-ups at the observed minimum/maximum (may indicate clipping in the source data):
+  O2Sat: min 20 occurs 2x, max 100 occurs 59,037x
+  Resp: min 1 occurs 99x, max 100 occurs 1x
+  FiO2: min 0 occurs 10x, max 1 occurs 2,922x
+  WBC: min 0.1 occurs 35x, max 387 occurs 1x
+  Age: min 17 occurs 45x, max 100 occurs 2,062x
+Interpretation: extreme values such as very high glucose, lactate, WBC or platelets can be real in critically
+ill patients, so none were removed. Models that are sensitive to outliers (e.g. Logistic Regression) may need
+robust scaling or winsorising chosen on the training set; tree models are largely insensitive to them.
+Physiological consistency (information only): rows with SBP < DBP: 36; rows with MAP outside DBP-SBP: 1,680.
+
+7. DUPLICATE AND TEMPORAL-CONSISTENCY CHECKS
+----------------------------------------------------------------------------------------------------
+Duplicate (Patient_ID, ICULOS) combinations           : 0  -> PASS
+Fully duplicated hourly rows (all 20 columns)         : 0  -> PASS
+Each patient's rows grouped in one contiguous block   : True  -> PASS
+ICULOS strictly increasing within every patient       : violations 0  -> PASS
+Gaps in the hourly sequence (ICULOS step > 1)         : 0   (information; no hours were added or removed)
+Patients whose first ICULOS is not 1                  : 1,101   (information; original timing kept)
+SepsisLabel missing values                            : 0  -> PASS
+SepsisLabel values                                    : [0, 1]  -> PASS
+Patient_ID format p###### for every row               : True  -> PASS
+Patients whose label goes 1 -> 0 within the stay      : 0  (information)
+Patients with changing Age / Gender within the stay   : 0 / 0  -> PASS
+Patient-level status agrees with hourly SepsisLabel   : positive=2,932, negative=2,069  (status = any hourly label 1)
+Agrees with the original Patient_Summary.csv          : True  -> PASS
+Sepsis-positive patients listed before negatives      : True  -> PASS
+No record was deleted because of any of these checks.
+
+8. EVERY MODIFICATION MADE (source CSV vs cleaned CSV, cell-by-cell comparison)
+----------------------------------------------------------------------------------------------------
+Cells compared: 4,979,460. Cells that differ: 9.
+  Patient_ID  ICULOS  Column  Original  Cleaned
+  p105122     91      FiO2    -50.0     (missing)
+  p107021     65      FiO2    2.0       (missing)
+  p107021     67      FiO2    1.2       (missing)
+  p108849     2       FiO2    2.0       (missing)
+  p108849     10      FiO2    2.0       (missing)
+  p108849     260     FiO2    1.1       (missing)
+  p110711     207     FiO2    1.2       (missing)
+  p119585     84      FiO2    2.0       (missing)
+  p119585     88      FiO2    2.0       (missing)
+All other cells (including every SepsisLabel, ICULOS, Age and Gender value) are identical to the source.
+Rows removed: 0.  Patients removed: 0.  Columns added/removed: 0.  Rows reordered: 0.
+
+9. FINAL VALIDATION (files reopened from disk and compared with the source)
+----------------------------------------------------------------------------------------------------
+ 1. Exactly 5,001 unique patients (found 5,001)                                            PASS
+ 2. Exactly 2,932 sepsis-positive patients (found 2,932)                                   PASS
+ 3. Exactly 2,069 sepsis-negative patients (found 2,069)                                   PASS
+ 4. All 248,973 hourly records preserved (found 248,973)                                   PASS
+ 5. Exactly 20 columns (found 20)                                                          PASS
+ 6. Column order identical to the required order                                           PASS
+ 7. No duplicate patient selections (summary has one row per patient)                      PASS
+ 8. SepsisLabel contains only 0 and 1, no missing                                          PASS
+ 9. Patient_ID values and row order identical to the source                                PASS
+10. SepsisLabel identical to the source in every row                                       PASS
+11. ICULOS (timing) identical to the source in every row                                   PASS
+12. ICULOS strictly increasing within every patient                                        PASS
+13. Each patient's hourly rows form one contiguous block                                   PASS
+14. Only the 9 documented FiO2 cells differ from the source; no silent changes             PASS
+15. All 19 non-FiO2 columns are byte-identical to the source                               PASS
+16. All remaining FiO2 values lie within 0-1                                               PASS
+17. No text tokens in numeric columns                                                      PASS
+18. Preprocessing_Summary.csv matches the cleaned data                                     PASS
+19. Preprocessing_Summary.csv has the 3 required columns                                   PASS
+OVERALL: ALL CHECKS PASSED
+Checksum of the source CSV : f0ff5c5b3a0396779b1cc915feda25eef2a2328f2f622686e6a80a8a2d13725c
+Checksum of the cleaned CSV: 2cc3dfd80f4efda1a2388f76627544a6a0a2af3448418bb4b7dcf6c04783bc3d
+
+10. NOTES FOR THE MODELLING TEAM
+----------------------------------------------------------------------------------------------------
+  * Patient_ID must NOT be used as a predictive feature; use it only to group rows (GroupKFold / GroupShuffleSplit).
+  * Split by PATIENT before imputation, scaling, resampling or feature selection; fit those steps on training patients only.
+  * Use only past/current hours for features at each time step (lags, rolling stats); never future rows of the same patient.
+  * SepsisLabel in the PhysioNet 2019 data already turns 1 about 6 hours before clinical onset (early-prediction target).
+  * Positive patients are over-represented relative to the full cohort (about 7% sepsis), so probabilities need recalibration.
+  * Hour-level classes are imbalanced (about 11% positive rows); handle inside training folds only; report AUPRC.
+  * Very high missingness in laboratory variables (92-96%) is expected: consider 'measured?' indicators and last-value-carried-forward features.

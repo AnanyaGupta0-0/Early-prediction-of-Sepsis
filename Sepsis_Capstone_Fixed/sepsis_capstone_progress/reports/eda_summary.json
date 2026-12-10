@@ -1,0 +1,31 @@
+{
+  "rows": 248973,
+  "columns": 20,
+  "unique_patients": 5001,
+  "positive_hourly_rows": 27916,
+  "negative_hourly_rows": 221057,
+  "positive_hourly_row_percent": 11.212,
+  "patients_with_any_positive_label": 2932,
+  "patients_with_no_positive_label": 2069,
+  "missing_percent_by_feature": {
+    "HR": 8.03,
+    "O2Sat": 10.45,
+    "Temp": 65.08,
+    "SBP": 14.0,
+    "MAP": 9.9,
+    "DBP": 26.88,
+    "Resp": 13.8,
+    "FiO2": 86.15,
+    "pH": 90.31,
+    "BUN": 92.35,
+    "Creatinine": 93.46,
+    "Glucose": 82.33,
+    "Lactate": 95.55,
+    "WBC": 92.97,
+    "Platelets": 93.69,
+    "Age": 0.0,
+    "Gender": 0.0,
+    "ICULOS": 0.0
+  },
+  "warning": "This is a selected 5,001-patient subset; selection procedure is not documented in the supplied preprocessing report."
+}

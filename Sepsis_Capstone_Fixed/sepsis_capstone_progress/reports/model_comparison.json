@@ -1,0 +1,137 @@
+{
+  "results": {
+    "SIRS (partial)": {
+      "auroc": 0.5691474060678026,
+      "auprc": 0.1284609376036688,
+      "precision": 0.15620736698499318,
+      "recall": 0.17003898273621681,
+      "utility_at_real_prevalence": 0.039746430145198616,
+      "patient_sensitivity": 0.5784832451499118,
+      "patient_false_alert_rate": 0.3709677419354839,
+      "auprc_at_real_prevalence": 0.025446469915437052,
+      "precision_at_real_prevalence": 0.037115666959060385,
+      "prevalence_at_real_prevalence": 0.017730416706199927,
+      "threshold": 3.0,
+      "val_auprc": 0.14694474700914578
+    },
+    "qSOFA (no mentation)": {
+      "auroc": 0.5530813841526999,
+      "auprc": 0.1223297627267107,
+      "precision": 0.15730337078651685,
+      "recall": 0.062372377946909224,
+      "utility_at_real_prevalence": 0.01121813282947302,
+      "patient_sensitivity": 0.41975308641975306,
+      "patient_false_alert_rate": 0.271889400921659,
+      "auprc_at_real_prevalence": 0.02203057625110514,
+      "precision_at_real_prevalence": 0.03413255406479904,
+      "prevalence_at_real_prevalence": 0.017730416706199927,
+      "threshold": 2.0,
+      "val_auprc": 0.1299237742965075
+    },
+    "NEWS (partial)": {
+      "auroc": 0.5907601018294488,
+      "auprc": 0.14229753396573974,
+      "precision": 0.16452008586323214,
+      "recall": 0.19918321886021906,
+      "utility_at_real_prevalence": 0.0707597973460377,
+      "patient_sensitivity": 0.6684303350970018,
+      "patient_false_alert_rate": 0.38940092165898615,
+      "auprc_at_real_prevalence": 0.03318387310722924,
+      "precision_at_real_prevalence": 0.04301301198980848,
+      "prevalence_at_real_prevalence": 0.017730416706199927,
+      "threshold": 7.0,
+      "val_auprc": 0.153477133196782
+    },
+    "Logistic Regression": {
+      "auroc": 0.6576068670195955,
+      "auprc": 0.18347086950780717,
+      "precision": 0.18885630498533723,
+      "recall": 0.35864117319472805,
+      "utility_at_real_prevalence": 0.16107814758781713,
+      "patient_sensitivity": 0.8236331569664903,
+      "patient_false_alert_rate": 0.4539170506912442,
+      "auprc_at_real_prevalence": 0.04977001250333318,
+      "precision_at_real_prevalence": 0.05083286308764563,
+      "prevalence_at_real_prevalence": 0.017730416706199927,
+      "threshold": 0.5768947879144313,
+      "val_auprc": 0.17835109493845255
+    },
+    "Random Forest": {
+      "auroc": 0.6490973117004477,
+      "auprc": 0.17362443439905298,
+      "precision": 0.19014084507042253,
+      "recall": 0.3408204937813254,
+      "utility_at_real_prevalence": 0.14532073713413413,
+      "patient_sensitivity": 0.7477954144620811,
+      "patient_false_alert_rate": 0.37327188940092165,
+      "auprc_at_real_prevalence": 0.04477194773916935,
+      "precision_at_real_prevalence": 0.048620424723110324,
+      "prevalence_at_real_prevalence": 0.017730416706199927,
+      "threshold": 0.521631688535399,
+      "val_auprc": 0.1896087061764434
+    },
+    "XGBoost": {
+      "auroc": 0.6693237933520577,
+      "auprc": 0.18711964769735445,
+      "precision": 0.19462901439645625,
+      "recall": 0.3914980508631892,
+      "utility_at_real_prevalence": 0.18106619259038897,
+      "patient_sensitivity": 0.8059964726631393,
+      "patient_false_alert_rate": 0.41013824884792627,
+      "auprc_at_real_prevalence": 0.052753275504793404,
+      "precision_at_real_prevalence": 0.05228549252289217,
+      "prevalence_at_real_prevalence": 0.017730416706199927,
+      "threshold": 0.5528175234794617,
+      "val_auprc": 0.1898194385805841
+    }
+  },
+  "chosen_on_validation": "XGBoost",
+  "calibration": {
+    "brier_raw": 0.22589588165283203,
+    "brier_calibrated": 0.09391587972640991
+  },
+  "cross_hospital": {
+    "Train A, test B": {
+      "auroc": 0.6492945266128042,
+      "auprc": 0.18119656817405183,
+      "precision": 0.20661497855493235,
+      "recall": 0.2323747680890538,
+      "utility_at_real_prevalence": 0.11983412997120575,
+      "patient_sensitivity": 0.6234676007005254,
+      "patient_false_alert_rate": 0.30111524163568776,
+      "auprc_at_real_prevalence": 0.048851590545889195,
+      "precision_at_real_prevalence": 0.056322086330135364,
+      "prevalence_at_real_prevalence": 0.017829419833001313
+    },
+    "Train B, test A": {
+      "auroc": 0.602802299962671,
+      "auprc": 0.17382182770313526,
+      "precision": 0.1708012193006369,
+      "recall": 0.40219421101774044,
+      "utility_at_real_prevalence": 0.08947249649338836,
+      "patient_sensitivity": 0.8743016759776536,
+      "patient_false_alert_rate": 0.6294058408862034,
+      "auprc_at_real_prevalence": 0.03682731361734748,
+      "precision_at_real_prevalence": 0.03574553113677501,
+      "prevalence_at_real_prevalence": 0.017975938039627024
+    }
+  },
+  "iculos_ablation": {
+    "auroc_without_ICULOS": 0.6693237933520577,
+    "auroc_with_ICULOS": 0.6712727618845283
+  },
+  "top_features": {
+    "Temp_6h_max": 0.11812008917331696,
+    "Temp": 0.07985717803239822,
+    "FiO2": 0.06845182180404663,
+    "HR_6h_max": 0.06702981889247894,
+    "DBP_6h_change": 0.06633571535348892,
+    "Lactate": 0.062426116317510605,
+    "Temp_6h_change": 0.05957084149122238,
+    "BUN": 0.05806966498494148,
+    "MAP_6h_min": 0.05616772174835205,
+    "Resp_6h_mean": 0.052307020872831345,
+    "WBC": 0.04822685942053795,
+    "Creatinine": 0.04518669471144676
+  }
+}
